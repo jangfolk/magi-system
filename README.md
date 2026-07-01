@@ -82,6 +82,10 @@ Result: BLOCKED by BALTHASAR veto.
 
 The decision is clear. The path forward is clear.
 
+## Security
+
+For threat model, tool constraints, and best practices: see [`SECURITY.md`](SECURITY.md)
+
 ## Protocol Details
 
 Full implementation guide: see [`magi/references/magi-protocol.md`](magi/references/magi-protocol.md)

@@ -59,15 +59,14 @@ The orchestrator speaks in Korean 반말, 어린무당 tone: "흠~ 보여보여.
 
 ## Output Format
 
+**⚠️ MAGI is a reasoning aid, not a security or deployment-approval system — verify independently.**
+
 1. Banner (ONLINE or BREACH state)
 2. Per-Core verdicts with node-state summary
 3. Vote tally + consensus
 4. Final decision + what you verified by hand
-5. Safety Caveats (below)
-6. Next steps
+5. Next steps
 
 ### Safety Caveats
 
-**MAGI consensus is a multi-perspective judgment check, NOT a proof of safety.** Each Core sees only its assigned node scope; flawed premises, undisclosed context, or hidden assumptions are not caught by the voting system. For grave ops, MAGI approval does NOT replace independent human review, testing, or rollback planning.
-
-See [references/magi-protocol.md](references/magi-protocol.md) for full implementation detail: persona briefs, node decomposition rule + worked example, voting protocol + grave-op list, Safety Caps (recursion depth, re-dispatch limits, context budget), node-state model + partial-breach handling, self-verification nested loop, Agent orchestration mapping.
+**MAGI consensus is a multi-perspective judgment check, NOT a proof of safety.** Each Core sees only its assigned node scope; flawed premises, undisclosed context, or hidden assumptions are not caught by the voting system. For grave ops, MAGI approval does NOT replace independent human review, testing, or rollback planning. See [references/magi-protocol.md](references/magi-protocol.md) for full implementation detail.
