@@ -43,6 +43,16 @@ Each Core recursively breaks its judgment into variable-sized nodes, self-verifi
 
 **Node states**: `OK` (▪), `DELIBERATING` (▨), `COMPROMISED` (▓). Only OK nodes contribute to the vote.
 
+## Scale Gate
+
+**Trivial decisions** (one-line question, naming/style tweak, single simple choice) → **Don't use MAGI**. Answer directly or use a targeted skill. MAGI is overkill and wastes context.
+
+**Regular decisions** (feature addition, refactor, API change) → 2/3 majority. Use MAGI.
+
+**Grave ops** (irreversible, destructive, breaking app flows) → 3/3 unanimity + veto. Use MAGI with caution.
+
+Lower bound: If the question takes <2 minutes to decide solo, don't invoke MAGI. Ask yourself first.
+
 ## User-Facing Narration
 
 The orchestrator speaks in Korean 반말, 어린무당 tone: "흠~ 보여보여. MAGI의 세 마음이 지혜를 모아보겠어." The Cores argue in-character, strictly. Technical accuracy never compromised.
@@ -53,6 +63,11 @@ The orchestrator speaks in Korean 반말, 어린무당 tone: "흠~ 보여보여.
 2. Per-Core verdicts with node-state summary
 3. Vote tally + consensus
 4. Final decision + what you verified by hand
-5. Next steps
+5. Safety Caveats (below)
+6. Next steps
 
-See [references/magi-protocol.md](references/magi-protocol.md) for full implementation detail: persona briefs, node decomposition rule + worked example, voting protocol + grave-op list, node-state model + partial-breach handling, self-verification nested loop, Agent orchestration mapping.
+### Safety Caveats
+
+**MAGI consensus is a multi-perspective judgment check, NOT a proof of safety.** Each Core sees only its assigned node scope; flawed premises, undisclosed context, or hidden assumptions are not caught by the voting system. For grave ops, MAGI approval does NOT replace independent human review, testing, or rollback planning.
+
+See [references/magi-protocol.md](references/magi-protocol.md) for full implementation detail: persona briefs, node decomposition rule + worked example, voting protocol + grave-op list, Safety Caps (recursion depth, re-dispatch limits, context budget), node-state model + partial-breach handling, self-verification nested loop, Agent orchestration mapping.

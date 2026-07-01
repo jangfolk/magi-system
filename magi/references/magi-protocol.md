@@ -61,7 +61,7 @@ MAGI is a distributed judgment system with three persona cores, each decomposing
   - Large: User Impact (BALTHASAR), Architecture (MELCHIOR) — comprehensive analysis
   - Medium: Performance (MELCHIOR), Data Integrity (BALTHASAR), Usability (CASPER)
   - Small: Testing (MELCHIOR), Aesthetic (CASPER), Risk Check (CASPER) — quick eval
-- **Isolation**: Each node has limited scope; no node sees the full problem. Robustness by design — one oiluted node doesn't compromise others.
+- **Isolation**: Each node has limited scope; no node sees the full problem. Robustness by design — one polluted node doesn't compromise others.
 
 ### Example Decomposition: OAuth 2.0 Migration
 
@@ -99,20 +99,24 @@ MAGI is a distributed judgment system with three persona cores, each decomposing
 **Grave/Self-Destruct Class** (irreversible, destructive):
 - **File/Code Deletion**: Removing large existing features, forcing old code removal
 - **Production Deployment**: Full architecture switchover, downtime required
-- **Data Deletion**: DB table drop, truncate, record bulk delete
+- **Data Deletion**: DB table drop, truncate, record bulk delete (or record insert/delete without explicit user approval, including test data)
 - **Force-Push**: Rewriting commit history on public branch
+- **Native/Signing Config**: Deletion or regeneration of keystore, signing config, AndroidManifest, Info.plist, or equivalent native configs (modification allowed; deletion/regeneration is grave)
 - **Auth/Payment Flow Changes**:
   - Authentication bypass
   - Payment system disable
   - User permission system delete
   - Session invalidation without fallback
+  - Any change breaking released app's core flows (subscription, payment, auth, core user flows via DB manipulation or feature disabling)
 - **Schema Breaking**: DB field delete without migration
 - **Security System Removal**: Rate limiting, CSRF token, CSP disable
 - **Major Dependency Replace**: Library switch affecting entire codebase
+- **Git Workflow Violations**: Using `master` branch instead of `main` (must use `main` as default branch)
 
 **Voting**:
 - ✅ 3/3 agree → **PROCEED**
 - 🚫 1+ VETO → **ENTIRELY BLOCKED** (veto power)
+- 🚫 AUTO-BLOCK edge case: If any single Core has ALL its nodes COMPROMISED, that Core cannot vote (unanimity is impossible with 2 of 3 Cores). The grave op is **AUTO-BLOCKED** until all Cores can vote.
 
 ### Compromised Nodes
 
@@ -121,6 +125,31 @@ If a node fails self-verification (contradiction found), it becomes `COMPROMISED
 - Compromised node goes to **re-dispatch queue**
 - If a large node (e.g., User Impact) is compromised, the Core's verdict is flagged ⚠️
 - If all nodes are compromised, that Core cannot vote
+
+### Safety Caps — Runaway Prevention
+
+MAGI includes hard limits to prevent infinite loops, over-nesting, and context exhaustion:
+
+1. **Recursion / Nesting Depth**: Max depth = 2 levels
+   - Level 0: ORCHESTRATOR dispatches 3 Cores
+   - Level 1: Each Core decomposes into nodes, may dispatch sub-nodes (allowed)
+   - Level 2+: FORBIDDEN — no deeper nesting
+   - Rationale: Each Core sees node-level scope; sub-subagents would fracture accountability
+
+2. **Agent Count Per Dispatch**: Max ~6 agents per Core per dispatch
+   - 3 Cores × ~6 nodes each ≈ 18 agents total per MAGI session
+   - Prevents fan-out explosion
+
+3. **Re-dispatch Limit for COMPROMISED Nodes**: A node may be re-dispatched at most 2 times
+   - 1st dispatch: COMPROMISED
+   - 1st re-dispatch: Retry with corrected brief
+   - 2nd re-dispatch: Final attempt
+   - If still COMPROMISED after 2 re-dispatches → Flag ⚠️ and exclude from vote
+   - Rationale: Prevents infinite retry loops for fundamentally flawed or under-specified nodes
+
+4. **Context Budget Guard**: If total MAGI dispatch + re-dispatches would exceed a sane context budget (~40% of max), ORCHESTRATOR **halts and reports deficit**
+   - Do not proceed with under-resourced decision
+   - Escalate request scope or defer until context is available
 
 ---
 
@@ -163,8 +192,10 @@ Result:
 - ✅ OK: Consistent, facts verified → state = `OK`
 - 🚫 COMPROMISED: Contradiction or false fact found → state = `COMPROMISED`, quarantine, re-dispatch
 
-### Step 4: Meta-Judgment
-Only OK nodes contribute to Core's composite verdict.
+### Step 4: Meta-Judgment (DELIBERATING Voting Rule)
+**A Core may cast its vote ONLY after ALL its nodes reach a terminal state** (either `OK` or `COMPROMISED`). If any node is still `DELIBERATING`, the Core's vote is **stalled** — it cannot vote until all nodes are resolved.
+
+Only `OK` nodes contribute to the Core's composite verdict. `COMPROMISED` nodes are excluded but do not prevent the vote.
 
 Example:
 ```
@@ -179,7 +210,7 @@ MELCHIOR's nodes:
 ```
 
 ### Step 5: Re-dispatch Compromised Nodes
-Any `COMPROMISED` node is re-dispatched to a subagent with corrected brief.
+Any `COMPROMISED` node is **re-dispatched by the Core itself** (nesting within the Core subagent). The ORCHESTRATOR never re-dispatches work — that would violate the sub-agent-forced principle (Orchestrator only decomposes, dispatches once, verifies, reports). Each Core owns re-dispatch of its own nodes.
 
 ---
 
@@ -215,7 +246,7 @@ CASPER [▪▪▪▪]    ✅ GO
 
 1. **Decompose**: Break request into Core-specific nodes (10–20 total)
 2. **Dispatch**: Launch 3 Core subagents in parallel with detailed node briefs
-3. **Verify**: Run ONE concrete fact check yourself (benchmark, read coverage report, check code)
+3. **Verify**: Hand-verify at least ONE load-bearing fact per Core (≥3 total facts verified). For regular decisions, spot-check one key claim per Core. For grave ops, verify at the node level (test a claim from a large node like User Impact or Architecture). Examples: run a benchmark, read test coverage report, check code syntax, test a migration path.
 4. **Report**: Vote tally, reasoning per Core, final decision, next steps
 
 ### Subagent Structure
